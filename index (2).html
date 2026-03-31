@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safe AI Lab Africa | Research Collective</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        sail: {
+                            black: '#0a0a0a',
+                            dark: '#1c1c1c',
+                            gray: '#666666',
+                            light: '#f4f4f4',
+                            blue: '#2d4a65', // Deep Slate Blue
+                            accent: '#3e6385', 
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #0a0a0a;
+            font-feature-settings: "cv11", "ss01";
+            -webkit-font-smoothing: antialiased;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Inline Icons
+        const Icons = {
+            ArrowRight: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            ),
+            ChevronRight: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m9 18 6-6-6-6"/></svg>
+            ),
+            Menu: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            ),
+            X: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            ),
+            Globe: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            ),
+            Check: ({ size = 24, className = "" }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>
+            )
+        };
+
+        const { ArrowRight, ChevronRight, Menu, X, Globe, Check } = Icons;
+
+        // Particle Network Animation Component
+        const ParticleNetwork = () => {
+            const canvasRef = React.useRef(null);
+
+            React.useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                let width, height;
+                let particles = [];
+                let animationFrameId;
+
+                const particleCount = 60; 
+                const connectionDistance = 160;
+                const particleColor = 'rgba(45, 74, 101, 0.7)'; 
+                
+                const resize = () => {
+                    if (canvas.parentElement) {
+                        width = canvas.width = canvas.parentElement.offsetWidth;
+                        height = canvas.height = canvas.parentElement.offsetHeight;
+                    }
+                };
+
+                class Particle {
+                    constructor() {
+                        this.x = Math.random() * width;
+                        this.y = Math.random() * height;
+                        this.vx = (Math.random() - 0.5) * 0.3;
+                        this.vy = (Math.random() - 0.5) * 0.3;
+                        this.size = Math.random() * 2 + 1.5;
+                    }
+
+                    update() {
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        if (this.x < 0 || this.x > width) this.vx *= -1;
+                        if (this.y < 0 || this.y > height) this.vy *= -1;
+                    }
+
+                    draw() {
+                        ctx.fillStyle = particleColor;
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                const init = () => {
+                    resize();
+                    particles = [];
+                    for (let i = 0; i < particleCount; i++) {
+                        particles.push(new Particle());
+                    }
+                };
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, width, height);
+                    
+                    particles.forEach((p, index) => {
+                        p.update();
+                        p.draw();
+
+                        for (let j = index + 1; j < particles.length; j++) {
+                            const p2 = particles[j];
+                            const dx = p.x - p2.x;
+                            const dy = p.y - p2.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+
+                            if (dist < connectionDistance) {
+                                ctx.beginPath();
+                                const opacity = 1 - (dist / connectionDistance);
+                                ctx.strokeStyle = `rgba(45, 74, 101, ${opacity * 0.2})`; 
+                                ctx.lineWidth = 0.8;
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.stroke();
+                            }
+                        }
+                    });
+                    animationFrameId = requestAnimationFrame(animate);
+                };
+
+                init();
+                animate();
+
+                const handleResize = () => {
+                    resize();
+                };
+
+                window.addEventListener('resize', handleResize);
+                return () => {
+                    window.removeEventListener('resize', handleResize);
+                    cancelAnimationFrame(animationFrameId);
+                };
+            }, []);
+
+            return (
+                <canvas 
+                    ref={canvasRef} 
+                    className="absolute inset-0 pointer-events-none z-0"
+                    style={{ opacity: 0.8 }}
+                />
+            );
+        };
+
+        const App = () => {
+            const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans selection:bg-sail-blue selection:text-white">
+                    
+                    {/* Navigation */}
+                    <nav className="fixed w-full bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100 transition-all duration-300">
+                        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 bg-sail-blue text-white flex items-center justify-center font-serif font-bold text-xl rounded-sm shadow-sm">
+                                    S
+                                </div>
+                                <span className="text-lg font-medium tracking-tight text-sail-black">
+                                    Safe AI Lab <span className="text-gray-400">Africa</span>
+                                </span>
+                            </div>
+
+                            <div className="hidden md:flex items-center gap-8 text-sm font-medium text-sail-gray">
+                                <a href="#focus" className="hover:text-sail-blue transition-colors">Strategic Focus</a>
+                                <a href="#context" className="hover:text-sail-blue transition-colors">Why Africa</a>
+                                <a href="#impact" className="hover:text-sail-blue transition-colors">Impact</a>
+                                <button className="ml-4 px-6 py-2.5 bg-sail-blue text-white text-xs font-semibold uppercase tracking-wider hover:bg-sail-accent transition-all shadow-sm">
+                                    Partner With Us
+                                </button>
+                            </div>
+
+                            <button className="md:hidden text-sail-blue" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                                {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                            </button>
+                        </div>
+
+                        {isMenuOpen && (
+                            <div className="md:hidden bg-white border-b border-gray-100 px-6 py-8 shadow-xl">
+                                <div className="flex flex-col gap-6 text-lg font-serif text-sail-blue">
+                                    <a href="#focus" onClick={() => setIsMenuOpen(false)}>Strategic Focus</a>
+                                    <a href="#context" onClick={() => setIsMenuOpen(false)}>Why Africa</a>
+                                    <a href="#impact" onClick={() => setIsMenuOpen(false)}>Impact</a>
+                                </div>
+                            </div>
+                        )}
+                    </nav>
+
+                    {/* Hero Section with Neuron Animation */}
+                    <header className="relative pt-32 pb-24 md:pt-48 md:pb-32 px-6 overflow-hidden">
+                        <ParticleNetwork />
+
+                        <div className="relative z-10 max-w-7xl mx-auto">
+                            <div className="max-w-4xl">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50/80 backdrop-blur-sm border border-blue-100 rounded-full mb-8">
+                                    <span className="w-2 h-2 rounded-full bg-sail-blue"></span>
+                                    <span className="text-xs font-mono text-sail-blue uppercase tracking-wide">Safe Minds. Safe Machines.</span>
+                                </div>
+                                
+                                <h1 className="text-5xl md:text-7xl font-serif font-medium leading-[1.1] text-sail-black tracking-tight mb-8">
+                                    Researching AI Safety Where Failure Matters Most.
+                                </h1>
+                                
+                                <p className="text-xl md:text-2xl text-sail-gray font-light leading-relaxed max-w-3xl mb-12 bg-white/60 backdrop-blur-[2px] inline-block rounded-lg">
+                                    Safe AI Lab Africa is a nonprofit research collective focused on advancing AI safety under conditions of scarcity, weak institutions, and real world deployment constraints. We study how advanced AI systems including future AGI behave when assumptions of abundant compute, stable governance, and expert oversight no longer hold.
+                                </p>
+                                
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <button className="px-8 py-4 bg-sail-blue text-white font-medium flex items-center justify-center gap-3 hover:bg-sail-accent transition-all shadow-md group rounded-sm z-20">
+                                        Explore Our Research
+                                        <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                    </button>
+                                    <button className="px-8 py-4 bg-white/90 backdrop-blur-sm border border-gray-200 text-sail-blue font-medium hover:bg-blue-50 transition-colors rounded-sm z-20">
+                                        About the Lab
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Why This Lab Exists */}
+                    <section className="py-24 bg-gray-50 border-y border-gray-200" id="about">
+                        <div className="max-w-7xl mx-auto px-6">
+                            <div className="grid md:grid-cols-12 gap-12">
+                                <div className="md:col-span-4">
+                                    <h2 className="text-sm font-mono uppercase tracking-widest text-sail-blue mb-4">The Gap</h2>
+                                    <div className="h-px w-12 bg-sail-blue mb-6"></div>
+                                    <h3 className="text-2xl font-serif text-sail-black">Why This Lab Exists</h3>
+                                </div>
+                                <div className="md:col-span-8">
+                                    <div className="mb-8">
+                                        <p className="text-lg text-sail-gray mb-6">
+                                            Most AI safety research implicitly assumes:
+                                        </p>
+                                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                                            {['Reliable infrastructure', 'Strong institutions', 'Abundant compute', 'Expert human oversight'].map((item) => (
+                                                <li key={item} className="flex items-center gap-3 text-sail-black font-medium">
+                                                    <X size={16} className="text-red-400" />
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="text-xl font-serif text-sail-black italic mb-6">
+                                            AGI will not be deployed into that world.
+                                        </p>
+                                        <p className="text-lg text-sail-gray font-light">
+                                            Advanced AI systems will increasingly operate in environments marked by infrastructure fragility, limited regulatory capacity, multilingual societies, and informal economic systems. These are precisely the conditions under which safety failures become systemic and catastrophic.
+                                        </p>
+                                    </div>
+                                    <div className="pl-6 border-l-2 border-sail-blue">
+                                        <p className="text-lg font-medium text-sail-blue">
+                                            Safe AI Lab Africa exists to study these failure modes before they become global crises.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Strategic Focus (2 Pillars) */}
+                    <section className="py-24 px-6" id="focus">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="mb-16">
+                                <h2 className="text-4xl font-serif text-sail-black mb-4">Our Strategic Focus</h2>
+                                <p className="text-sail-gray text-lg">We focus on the missing safety science for the world most people live in.</p>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-px bg-gray-200 border border-gray-200">
+                                {/* Focus 1 */}
+                                <div className="bg-white p-8 md:p-12 hover:bg-blue-50/30 transition-colors">
+                                    <span className="font-mono text-sm text-sail-blue font-bold mb-6 block">01</span>
+                                    <h3 className="text-3xl font-serif mb-6">Safety Under Scarcity</h3>
+                                    <p className="text-sail-gray leading-relaxed mb-6">
+                                        We conduct AI safety research grounded in environments where resources, institutions, and oversight are limited. This unlocks research on robustness under unreliable infrastructure and alignment under weak institutions.
+                                    </p>
+                                    <div className="mb-8">
+                                        <h4 className="text-sm font-bold uppercase tracking-wide text-sail-black mb-4">Concrete Research Directions:</h4>
+                                        <ul className="space-y-3">
+                                            {[
+                                                'Alignment under partial observability',
+                                                'Interpretability methods usable by non-experts',
+                                                'Safety guarantees without reliable intervention',
+                                                'Model misuse in fragile systems'
+                                            ].map((item, i) => (
+                                                <li key={i} className="flex items-start gap-3 text-sail-gray text-sm">
+                                                    <ChevronRight size={16} className="mt-0.5 text-sail-blue flex-shrink-0" />
+                                                    <span>{item}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                {/* Focus 2 */}
+                                <div className="bg-white p-8 md:p-12 hover:bg-blue-50/30 transition-colors">
+                                    <span className="font-mono text-sm text-sail-blue font-bold mb-6 block">02</span>
+                                    <h3 className="text-3xl font-serif mb-6">AGI as a Development Multiplier</h3>
+                                    <p className="text-sail-gray leading-relaxed mb-6">
+                                        We study AGI not as a growth engine, but as a state capacity substitute. In much of Africa, the binding constraint on development is not capital or technology—it is institutional capacity. AGI will augment or replace scarce functions like education planning and health logistics.
+                                    </p>
+                                    <div className="mb-8">
+                                        <h4 className="text-sm font-bold uppercase tracking-wide text-sail-black mb-4">The Core Safety Problem:</h4>
+                                        <p className="text-sm text-sail-gray mb-4">
+                                            Misaligned AGI deployed into weak institutions can entrench power asymmetries, automate dysfunction, and accelerate systemic failure.
+                                        </p>
+                                        <div className="flex items-start gap-3 text-sail-blue font-medium text-sm">
+                                            <Check size={16} className="mt-0.5" />
+                                            <span>We frame AGI preparedness as a core AI safety problem.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Context: Why Africa / Why Now / Why Us */}
+                    <section className="py-24 bg-sail-black text-white" id="context">
+                        <div className="max-w-7xl mx-auto px-6">
+                            <div className="grid md:grid-cols-3 gap-12">
+                                
+                                {/* Why Africa */}
+                                <div>
+                                    <div className="flex items-center gap-2 mb-6 text-sail-blue">
+                                        <Globe size={20} className="text-blue-300" />
+                                        <span className="text-xs font-mono uppercase tracking-widest text-blue-200">Why Africa</span>
+                                    </div>
+                                    <h3 className="text-xl font-serif mb-4 text-white">Central to Safety</h3>
+                                    <p className="text-gray-400 text-sm leading-relaxed mb-4">
+                                        Africa is not peripheral to AGI safety—it is central to it. Structural conditions like infrastructure fragility and institutional heterogeneity are exactly where failure modes surface first.
+                                    </p>
+                                </div>
+
+                                {/* Why Now */}
+                                <div>
+                                    <div className="flex items-center gap-2 mb-6 text-sail-blue">
+                                        <div className="w-2 h-2 rounded-full bg-blue-300"></div>
+                                        <span className="text-xs font-mono uppercase tracking-widest text-blue-200">Why Now</span>
+                                    </div>
+                                    <h3 className="text-xl font-serif mb-4 text-white">Deployment Risks</h3>
+                                    <p className="text-gray-400 text-sm leading-relaxed mb-4">
+                                        Frontier AI systems are moving from training to deployment. The dominant risks are no longer confined to model internals—they arise from misuse, misdeployment, and governance failure. Deployment failures, not training failures, now dominate the risk landscape.
+                                    </p>
+                                </div>
+
+                                {/* Why Us */}
+                                <div>
+                                    <div className="flex items-center gap-2 mb-6 text-sail-blue">
+                                        <div className="w-2 h-2 rounded-full bg-blue-300"></div>
+                                        <span className="text-xs font-mono uppercase tracking-widest text-blue-200">Comparative Advantage</span>
+                                    </div>
+                                    <h3 className="text-xl font-serif mb-4 text-white">Local Understanding</h3>
+                                    <p className="text-gray-400 text-sm leading-relaxed mb-4">
+                                        Local researchers understand these constraints firsthand. Western labs cannot simulate these environments. Our work focuses on failure modes that global AI systems are least prepared for.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Theory of Change & Impact */}
+                    <section className="py-24 px-6 bg-white" id="impact">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="max-w-3xl mx-auto text-center mb-20">
+                                <h2 className="text-3xl font-serif text-sail-black mb-6">Theory of Change</h2>
+                                <p className="text-xl text-sail-gray font-light">
+                                    African participation alters global AI safety outcomes by expanding the conditions under which safety is rigorously studied, evaluated, and governed. We focus on problem formation, not just participation.
+                                </p>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-12 md:gap-24 items-start">
+                                <div>
+                                    <h3 className="text-xl font-bold text-sail-blue mb-8 border-b border-gray-100 pb-4">Pathway 1: Research & Adoption</h3>
+                                    <div className="space-y-8">
+                                        <div className="relative pl-8 border-l border-gray-200">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-gray-200"></div>
+                                            <h4 className="font-serif text-lg mb-2">Research</h4>
+                                            <p className="text-sm text-gray-500">Publish technical research on alignment under weak supervision and scarce oversight.</p>
+                                        </div>
+                                        <div className="relative pl-8 border-l border-gray-200">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-gray-200"></div>
+                                            <h4 className="font-serif text-lg mb-2">Benchmark</h4>
+                                            <p className="text-sm text-gray-500">Convert findings into benchmarks, evaluation suites, and safety criteria.</p>
+                                        </div>
+                                        <div className="relative pl-8 border-l border-sail-blue">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-sail-blue"></div>
+                                            <h4 className="font-serif text-lg mb-2 text-sail-black">Adoption</h4>
+                                            <p className="text-sm text-gray-500">Enable frontier labs to adopt these tools to reduce deployment risk.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3 className="text-xl font-bold text-sail-blue mb-8 border-b border-gray-100 pb-4">Pathway 2: Policy & Norms</h3>
+                                    <div className="space-y-8">
+                                        <div className="relative pl-8 border-l border-gray-200">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-gray-200"></div>
+                                            <h4 className="font-serif text-lg mb-2">Policy Artifacts</h4>
+                                            <p className="text-sm text-gray-500">Develop concrete governance frameworks for AI-importing countries.</p>
+                                        </div>
+                                        <div className="relative pl-8 border-l border-gray-200">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-gray-200"></div>
+                                            <h4 className="font-serif text-lg mb-2">Regional Adoption</h4>
+                                            <p className="text-sm text-gray-500">Pilot with African governments, regional bodies, or AU institutions.</p>
+                                        </div>
+                                        <div className="relative pl-8 border-l border-sail-blue">
+                                            <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-sail-blue"></div>
+                                            <h4 className="font-serif text-lg mb-2 text-sail-black">Norm Diffusion</h4>
+                                            <p className="text-sm text-gray-500">Present validated frameworks in multilateral forums (UN, OECD, GPAI).</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Long Term Aim */}
+                            <div className="mt-24 p-8 md:p-12 bg-blue-50 rounded-2xl text-center">
+                                <h3 className="text-sm font-mono uppercase tracking-widest text-sail-blue mb-6">Our Long-Term Aim</h3>
+                                <p className="text-2xl md:text-3xl font-serif text-sail-black leading-tight max-w-4xl mx-auto mb-8">
+                                    "We work to ensure that Africa is not merely subject to AGI outcomes—but helps determine them."
+                                </p>
+                                <div className="flex flex-wrap justify-center gap-4 text-sm text-sail-gray">
+                                    <span className="bg-white px-3 py-1 rounded-full shadow-sm">Deployable under real-world constraints</span>
+                                    <span className="bg-white px-3 py-1 rounded-full shadow-sm">Governable by limited capacity</span>
+                                    <span className="bg-white px-3 py-1 rounded-full shadow-sm">Interpretable by non-experts</span>
+                                    <span className="bg-white px-3 py-1 rounded-full shadow-sm">Aligned with diverse contexts</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="bg-sail-blue text-white py-16 px-6 border-t border-blue-800">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-end gap-12">
+                            {/* Left Side: Identity */}
+                            <div>
+                                <h5 className="font-serif font-bold text-lg mb-6">Safe AI Lab Africa</h5>
+                                <p className="text-sm text-blue-200 mb-2">Lagos | Nairobi | Remote</p>
+                                <a href="mailto:research@sailafrica.org" className="text-sm text-blue-200 hover:text-white transition-colors">
+                                    research@sailafrica.org
+                                </a>
+                            </div>
+
+                            {/* Right Side: Legal/Copyright */}
+                            <div className="flex flex-col md:items-end text-xs text-blue-300 gap-2">
+                                <div className="flex gap-6 mb-2">
+                                    <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+                                    <a href="#" className="hover:text-white transition-colors">Terms of Reference</a>
+                                </div>
+                                <div>
+                                    © 2026 Safe AI Lab Africa. A non-profit research collective.
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
